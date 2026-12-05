@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataCapy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -24 40 44'%3E%3Ccircle r='16' fill='%23f7c315'/%3E%3Cpath d='M0 -15 C4 -22 11 -23 16 -20 C12 -15 6 -13 0 -15 Z' fill='%235c9e3d'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="-20 -24 40 44" aria-hidden="true"><use href="#yz" x="-20" y="-24" width="40" height="44"/></svg>
+    <div>
+      <h1>DataCapy</h1>
+      <p class="tag">Remember your day yourself. Capy gives hints, not answers.</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="tally" title="Memories you recalled today"><strong id="yuzuToday">0</strong> <span id="yuzuWord">yuzus</span> today</div>
+    <button id="voiceBtn" class="ghost" type="button" aria-pressed="true">Voice on</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage" aria-label="Capy's hot spring">
+    <div class="scene-box">
+      <p class="bubble" id="bubble" role="status" aria-live="polite">Hi, I'm Capy.</p>
+      <svg id="scene" viewBox="0 0 640 400" role="img" aria-label="A capybara with a yuzu on its head, soaking in a hot spring">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffd6a0"/><stop offset=".6" stop-color="#ffefdc"/><stop offset="1" stop-color="#fff8f0"/>
+          </linearGradient>
+          <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#8ee0d5"/><stop offset="1" stop-color="#22948f"/>
+          </linearGradient>
+          <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#bb8656"/><stop offset="1" stop-color="#8a5a32"/>
+          </linearGradient>
+          <radialGradient id="yuzuG" cx=".38" cy=".34" r=".72">
+            <stop offset="0" stop-color="#fff2a8"/><stop offset=".55" stop-color="#f7c315"/><stop offset="1" stop-color="#df9800"/>
+          </radialGradient>
+          <symbol id="yz" viewBox="-20 -24 40 44">
+            <circle r="16" fill="url(#yuzuG)"/>
+            <path d="M0 -15 C4 -22 11 -23 16 -20 C12 -15 6 -13 0 -15 Z" fill="#5c9e3d"/>
+            <circle cx="-5.5" cy="-6" r="3.2" fill="#fff8d0" opacity=".8"/>
+            <g fill="#c98a00" opacity=".35"><circle cx="6" cy="4" r="1.1"/><circle cx="-3" cy="9" r="1.1"/><circle cx="9" cy="-5" r="1.1"/></g>
+          </symbol>
+          <clipPath id="aboveWater"><rect x="0" y="0" width="640" height="284"/></clipPath>
+        </defs>
+
+        <rect width="640" height="400" fill="url(#sky)"/>
+        <path d="M0 200 C80 165 160 172 240 192 C320 158 420 150 510 182 C560 168 605 172 640 182 V400 H0 Z" fill="#eaf1f3"/>
+        <path d="M0 230 C120 205 230 214 330 226 C440 204 540 208 640 224 V400 H0 Z" fill="#f8fbfb"/>
+
+        <g transform="translate(588 150)">
+          <circle cx="0" cy="34" r="34" fill="#ffd27a" opacity=".28"/>
+          <path d="M-26 22 L0 4 L26 22 Z" fill="#7d848b"/>
+          <rect x="-18" y="22" width="36" height="24" rx="3" fill="#ffcf73" stroke="#7d848b" stroke-width="3"/>
+          <rect x="-23" y="46" width="46" height="6" rx="2" fill="#7d848b"/>
+          <rect x="-5" y="52" width="10" height="40" fill="#959ba1"/>
+        </g>
+
+        <ellipse cx="320" cy="312" rx="318" ry="100" fill="#ffffff"/>
+        <ellipse cx="320" cy="306" rx="285" ry="76" fill="url(#water)"/>
+        <g fill="#9ba0a7">
+          <ellipse cx="78" cy="262" rx="46" ry="25"/><ellipse cx="150" cy="242" rx="40" ry="21"/>
+          <ellipse cx="236" cy="232" rx="44" ry="17"/><ellipse cx="330" cy="228" rx="48" ry="16"/>
+          <ellipse cx="426" cy="232" rx="44" ry="17"/><ellipse cx="506" cy="242" rx="40" ry="21"/>
+          <ellipse cx="566" cy="262" rx="46" ry="25"/>
+        </g>
+        <g fill="#ffffff">
+          <ellipse cx="72" cy="245" rx="30" ry="9"/><ellipse cx="146" cy="227" rx="26" ry="8"/>
+          <ellipse cx="232" cy="219" rx="28" ry="7"/><ellipse cx="330" cy="215" rx="30" ry="7"/>
+          <ellipse cx="430" cy="219" rx="28" ry="7"/><ellipse cx="510" cy="227" rx="26" ry="8"/>
+          <ellipse cx="572" cy="245" rx="30" ry="9"/>
+        </g>
+        <ellipse cx="320" cy="314" rx="240" ry="50" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="2"/>
+
+        <g clip-path="url(#aboveWater)">
+          <g id="capy">
+            <path d="M168 300 C162 232 214 188 288 186 C340 185 378 200 398 226 L404 300 Z" fill="url(#fur)"/>
+            <path d="M196 212 C236 192 292 186 342 196" fill="none" stroke="#d8a777" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+            <g stroke="#6f4523" stroke-width="2.5" stroke-linecap="round" opacity=".3">
+              <path d="M232 232 l9 -6"/><path d="M266 222 l9 -6"/><path d="M300 228 l9 -6"/><path d="M250 258 l9 -6"/><path d="M286 252 l9 -6"/>
+            </g>
+            <path d="M336 222 C334 178 364 152 408 151 C448 150 476 166 488 192 C498 214 496 240 482 255 C468 270 440 274 410 272 C370 270 338 254 336 222 Z" fill="url(#fur)"/>
+            <path d="M352 190 C366 166 392 156 420 157" fill="none" stroke="#d8a777" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+            <g transform="rotate(-18 372 160)">
+              <ellipse cx="372" cy="160" rx="13" ry="10" fill="#8a5730"/>
+              <ellipse cx="372" cy="162" rx="7" ry="5" fill="#5e3a1f"/>
+            </g>
+            <path d="M462 172 C484 182 494 204 492 226 C490 246 476 258 458 262 C470 238 471 198 462 172 Z" fill="#6b4224" opacity=".4"/>
+            <path d="M476 197 q6 3 10 -1" fill="none" stroke="#2b1a10" stroke-width="3" stroke-linecap="round"/>
+            <path d="M462 243 q5 5 10 0 q5 5 10 0" fill="none" stroke="#2b1a10" stroke-width="2.5" stroke-linecap="round"/>
+            <ellipse cx="440" cy="222" rx="13" ry="7" fill="#f29a8c" opacity=".55"/>
+            <g class="eye-open"><ellipse cx="422" cy="188" rx="5.5" ry="6.5" fill="#2b1a10"/><circle cx="424" cy="185" r="1.9" fill="#ffffff"/></g>
+            <path class="eye-happy" d="M415 191 q7 -9 14 0" fill="none" stroke="#2b1a10" stroke-width="3" stroke-linecap="round"/>
+            <use href="#yz" x="374" y="114" width="40" height="44"/>
+            <g class="think-dots" fill="#ffffff" stroke="#c9b8a6" stroke-width="2">
+              <circle cx="502" cy="150" r="4"/><circle cx="516" cy="132" r="6"/><circle cx="534" cy="110" r="9"/>
+            </g>
+          </g>
+        </g>
+        <ellipse cx="290" cy="284" rx="132" ry="8" fill="#c5f1ea" opacity=".75"/>
+        <ellipse cx="290" cy="286" rx="160" ry="11" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2.5"/>
+
+        <g id="yuzus"></g>
+        <g id="splashes"></g>
+
+        <ellipse cx="58" cy="352" rx="54" ry="30" fill="#8e939a"/>
+        <ellipse cx="54" cy="333" rx="35" ry="10" fill="#ffffff"/>
+        <ellipse cx="588" cy="354" rx="56" ry="30" fill="#8e939a"/>
+        <ellipse cx="592" cy="335" rx="37" ry="10" fill="#ffffff"/>
+
+        <g class="steam" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round">
+          <path d="M108 276 c-12 -18 12 -30 0 -50"/>
+          <path d="M138 300 c-12 -18 12 -30 0 -50"/>
+          <path d="M528 270 c-12 -18 12 -30 0 -50"/>
+        </g>
+      </svg>
+    </div>
+    <p class="powered" id="powered">Waking up Capy…</p>
+  </section>
+
+  <section class="panel">
+    <nav class="tabs" role="tablist" aria-label="DataCapy">
+      <button type="button" role="tab" data-tab="replay">Replay my day</button>
+      <button type="button" role="tab" data-tab="ask">Ask Capy</button>
+      <button type="button" role="tab" data-tab="feed">Feed Capy</button>
+      <button type="button" role="tab" data-tab="memories">Memories <span class="count" id="memCount">0</span></button>
+    </nav>
+
+    <div class="tab" id="tab-replay" role="tabpanel">
+      <div id="replayStart" class="intro">
+        <h2>Evening replay</h2>
+        <p>Capy asks about moments from your day. Try to remember before you ask for a hint. Every memory you recall drops a yuzu into the onsen.</p>
+        <div class="row">
+          <label for="replayCount">Questions</label>
+          <select id="replayCount"><option>3</option><option selected>5</option><option>8</option></select>
+          <button id="replayGo" class="primary" type="button">Start replay</button>
+        </div>
+      </div>
+      <div id="replayCard" hidden></div>
+    </div>
+
+    <div class="tab" id="tab-ask" role="tabpanel" hidden>
+      <form id="askForm">
+        <label for="askInput" class="label">What are you trying to remember?</label>
+        <div class="row">
+          <input id="askInput" type="text" autocomplete="off" placeholder="Who was building the sleep tracker?">
+          <span class="mic-slot"></span>
+          <button class="primary" type="submit">Ask</button>
+        </div>
+      </form>
+      <details class="genie" id="genieBox" hidden>
+        <summary>How Capy looked it up: Genie wrote SQL over your memories table</summary>
+        <p id="genieText"></p>
+        <pre id="genieSql"></pre>
+        <div id="genieRows"></div>
+      </details>
+      <div id="askCard"></div>
+    </div>
+
+    <div class="tab" id="tab-feed" role="tabpanel" hidden>
+      <label class="drop" for="photoInput">
+        <strong>Add photos from today</strong>
+        <span>Capy reads when each one was taken. Add a note for anything a photo can't show.</span>
+        <input id="photoInput" type="file" accept="image/*" multiple>
+      </label>
+      <ul id="queue" class="queue"></ul>
+      <div class="row end"><button id="feedGo" class="primary" type="button" disabled>Feed Capy</button></div>
+      <details class="note-only">
+        <summary>Or just tell Capy something</summary>
+        <textarea id="noteText" rows="3" placeholder="Met Priya at the coffee bar. She's building a sleep tracker called Snooze."></textarea>
+        <div class="row">
+          <input id="noteTime" type="datetime-local" aria-label="When it happened">
+          <button id="noteGo" class="primary" type="button">Feed note</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="tab" id="tab-memories" role="tabpanel" hidden>
+      <div id="memList" class="mem-grid"></div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

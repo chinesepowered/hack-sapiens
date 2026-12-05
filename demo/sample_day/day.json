@@ -1,0 +1,54 @@
+{
+  "about": "An illustrated sample hackathon day. 'note' is what a person might type when feeding Capy. 'record' is a hand-written moment record used only by demo/seed.py for offline demo mode; with a live workspace, demo/feed.py sends the photos and notes through the API and the vision model writes the records instead.",
+  "moments": [
+    {
+      "photo": "talk.jpg",
+      "time": "10:20",
+      "note": "Kickoff talk. We picked the Memory and Senses track.",
+      "record": {
+        "caption": "You watched the kickoff talk, where the slide said: enhance humans, don't replace them.",
+        "people": "the kickoff speaker",
+        "place": "the main stage",
+        "objects": "a big projector screen, rows of folding chairs, open laptops",
+        "details": "Slide quote: Enhance humans, don't replace them; Track you picked: Memory and Senses"
+      }
+    },
+    {
+      "photo": "lunch.jpg",
+      "time": "12:50",
+      "note": "Lunch on the roof.",
+      "record": {
+        "caption": "You ate a burrito bowl with extra guac on the rooftop terrace.",
+        "people": "",
+        "place": "the rooftop terrace",
+        "objects": "a burrito bowl, a lime soda, paper napkins",
+        "details": "Lunch order: burrito bowl with extra guac; Drink: lime soda"
+      }
+    },
+    {
+      "photo": "locker.jpg",
+      "time": "13:30",
+      "note": "Left my bag and charger in a locker by the east stairs.",
+      "record": {
+        "caption": "You stashed your backpack and laptop charger in locker 42 by the east stairs.",
+        "people": "",
+        "place": "the lockers by the east stairs",
+        "objects": "a yellow backpack, a laptop charger, a row of teal lockers",
+        "details": "Locker number: 42; What's inside: backpack and laptop charger"
+      }
+    },
+    {
+      "photo": "coffee.jpg",
+      "time": "15:10",
+      "note": "Coffee with Jonah. He's building a hearing-aid app.",
+      "record": {
+        "caption": "Jonah showed you Earshot, his hearing-aid app, over oat lattes at the coffee cart.",
+        "people": "Jonah (builds Earshot, a hearing-aid app)",
+        "place": "the coffee cart in the lobby",
+        "objects": "two oat lattes, a phone showing the Earshot app, a business card",
+        "details": "His app's name: Earshot; Drink: oat latte"
+      }
+    }
+  ],
+  "extra": {"photo": "table14.jpg", "time": "16:05", "note": "Demo table: 14, by the window"}
+}

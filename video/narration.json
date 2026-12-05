@@ -1,0 +1,101 @@
+{
+  "voice_id": "cgSgspJ2msm6clMCkdW9",
+  "model_id": "eleven_multilingual_v2",
+  "segments": [
+    {
+      "id": "hook",
+      "scene": "title",
+      "text": "What did you have for lunch on Tuesday? Who did you meet at that conference last month? If you'd have to scroll through your camera roll to find out, you're not alone."
+    },
+    {
+      "id": "prob1",
+      "scene": "problem",
+      "text": "We photograph everything, and remember less of it."
+    },
+    {
+      "id": "prob2",
+      "scene": "problem",
+      "text": "Psychologists call it the photo-taking impairment effect: when the camera holds a moment for us, we keep fewer of its details ourselves."
+    },
+    {
+      "id": "prob3",
+      "scene": "problem",
+      "text": "And search hands us the answer, skipping the one step that makes memories last: recalling them ourselves."
+    },
+    {
+      "id": "meet",
+      "scene": "app",
+      "text": "Meet Data Cappy: a capybara soaking in a hot spring, whose whole job is to help you remember your own day. Cappy gives you hints, never just the answer. And every memory you recall drops a yuzu into the onsen."
+    },
+    {
+      "id": "feed1",
+      "scene": "app",
+      "text": "During the day, you feed Cappy photos, with a quick note if you like."
+    },
+    {
+      "id": "feed2",
+      "scene": "app",
+      "text": "Each one becomes a moment: when it happened, where you were, who was there, and the small details worth remembering. Here, Cappy is running in demo mode on a laptop; connected to Databricks, a vision model writes each moment from the photo."
+    },
+    {
+      "id": "replay1",
+      "scene": "app",
+      "text": "In the evening, Cappy runs a replay. It picks moments from your day and asks about each one, starting from a cue: the time and the place."
+    },
+    {
+      "id": "replay2",
+      "scene": "app",
+      "text": "What did the kickoff slide say? Not sure? Ask for a hint. Hints get stronger one step at a time: first the scene, then the moment with the answer blanked out."
+    },
+    {
+      "id": "replay3",
+      "scene": "app",
+      "text": "Enhance humans, don't replace them. Plop! That's a yuzu."
+    },
+    {
+      "id": "replay4",
+      "scene": "app",
+      "text": "Close answers get a nudge instead of a red X. A burrito bowl, with extra guac. Two yuzus."
+    },
+    {
+      "id": "replay5",
+      "scene": "app",
+      "text": "And who did you meet at the coffee cart? Jonah. Three for three."
+    },
+    {
+      "id": "ask1",
+      "scene": "app",
+      "text": "Ask Cappy works the same way. What's my locker number again?"
+    },
+    {
+      "id": "ask2",
+      "scene": "app",
+      "text": "Instead of blurting it out, Cappy nudges you: a backpack, a charger, the lockers by the east stairs. Forty-two! Another yuzu."
+    },
+    {
+      "id": "arch1",
+      "scene": "arch",
+      "text": "Under the hood, Data Cappy is built on Databricks."
+    },
+    {
+      "id": "arch2",
+      "scene": "arch",
+      "text": "Photos land in a Unity Catalog volume. A vision model from the Foundation Model APIs turns each photo into a moment in a Delta table, and every recall attempt is logged right next to it."
+    },
+    {
+      "id": "arch3",
+      "scene": "arch",
+      "text": "A Genie space named Cappy answers plain-English questions over those tables, like how many yuzus did I earn this week, and Cappy turns the result into hints."
+    },
+    {
+      "id": "arch4",
+      "scene": "arch",
+      "text": "ML flow traces every prompt and response, and the whole thing ships as a Databricks App."
+    },
+    {
+      "id": "close",
+      "scene": "close",
+      "text": "Data Cappy doesn't remember for you. It helps you remember. Now go soak in your day."
+    }
+  ]
+}

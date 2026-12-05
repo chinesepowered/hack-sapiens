@@ -1,0 +1,28 @@
+# Databricks Apps runtime config for DataCapy (https://docs.databricks.com/aws/en/dev-tools/databricks-apps/app-runtime).
+#
+# Before deploying, add these app resources (Apps > DataCapy > Edit > App resources):
+#   - SQL warehouse, resource key "sql-warehouse", permission "Can use"         (required)
+#   - Genie space "Capy", resource key "genie-space", permission "Can run"      (optional, see genie/README.md)
+#   - Serving endpoints Capy should use, permission "Can query"                 (if the app can't see them)
+# and grant the app's service principal USE CATALOG / USE SCHEMA, SELECT + MODIFY on the two tables,
+# and READ VOLUME + WRITE VOLUME on the photos Volume (see README "Deploy as a Databricks App").
+#
+# DATABRICKS_HOST, the service principal credentials and DATABRICKS_APP_PORT are set by the platform.
+command: ["python", "-m", "app.main"]
+
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: DATACAPY_CATALOG
+    value: workspace
+  - name: DATACAPY_SCHEMA
+    value: datacapy
+  - name: DATACAPY_VOLUME
+    value: photos
+  - name: DATACAPY_TZ
+    value: America/Los_Angeles
+  # Paste your Genie space ID here (it's in the space's URL: .../genie/rooms/<space-id>).
+  # Or, if you added the space as an app resource with key "genie-space", replace the value line with:
+  #   valueFrom: genie-space
+  - name: DATACAPY_GENIE_SPACE_ID
+    value: ""
