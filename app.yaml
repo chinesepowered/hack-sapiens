@@ -1,11 +1,14 @@
 # Databricks Apps runtime config for DataCapy (https://docs.databricks.com/aws/en/dev-tools/databricks-apps/app-runtime).
 #
-# Before deploying, add these app resources (Apps > DataCapy > Edit > App resources):
-#   - SQL warehouse, resource key "sql-warehouse", permission "Can use"         (required)
-#   - Genie space "Capy", resource key "genie-space", permission "Can run"      (optional, see genie/README.md)
-#   - Serving endpoints Capy should use, permission "Can query"                 (if the app can't see them)
-# and grant the app's service principal USE CATALOG / USE SCHEMA, SELECT + MODIFY on the two tables,
-# and READ VOLUME + WRITE VOLUME on the photos Volume (see README "Deploy as a Databricks App").
+# `python deploy_app.py` sets all of this up for you. By hand, add these app resources
+# (Compute > Apps > datacapy > Edit > App resources):
+#   - SQL warehouse, key "sql-warehouse", permission "Can use"
+#   - Genie space "Capy", key "genie-space", permission "Can run"                    (see genie/README.md)
+#   - Serving endpoint for text, key "text-model", permission "Can query"             (e.g. databricks-gpt-oss-120b)
+#   - Serving endpoint for photos, key "vision-model", permission "Can query"         (e.g. databricks-llama-4-maverick)
+#   - MLflow experiment /Shared/datacapy, key "experiment", permission "Can edit"     (for traces)
+# and grant the app's service principal USE CATALOG, plus USE SCHEMA, SELECT and MODIFY on the schema, and
+# READ VOLUME and WRITE VOLUME on the photos Volume (see README "Deploy as a Databricks App").
 #
 # DATABRICKS_HOST, the service principal credentials and DATABRICKS_APP_PORT are set by the platform.
 command: ["python", "-m", "app.main"]
@@ -13,6 +16,12 @@ command: ["python", "-m", "app.main"]
 env:
   - name: DATABRICKS_WAREHOUSE_ID
     valueFrom: sql-warehouse
+  - name: DATACAPY_GENIE_SPACE_ID
+    valueFrom: genie-space
+  - name: DATACAPY_TEXT_MODEL
+    valueFrom: text-model
+  - name: DATACAPY_VISION_MODEL
+    valueFrom: vision-model
   - name: DATACAPY_CATALOG
     value: workspace
   - name: DATACAPY_SCHEMA
@@ -21,8 +30,3 @@ env:
     value: photos
   - name: DATACAPY_TZ
     value: America/Los_Angeles
-  # Paste your Genie space ID here (it's in the space's URL: .../genie/rooms/<space-id>).
-  # Or, if you added the space as an app resource with key "genie-space", replace the value line with:
-  #   valueFrom: genie-space
-  - name: DATACAPY_GENIE_SPACE_ID
-    value: "01f1f0fbdea41a87bc5a00d9ebc44424"   # our "Capy" space; use your own ID in another workspace

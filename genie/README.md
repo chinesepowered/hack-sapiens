@@ -118,9 +118,9 @@ The space ID is in the space's URL: `https://<workspace>/genie/rooms/<space-id>`
 
 - **Running locally:** put it in `.env` as `DATACAPY_GENIE_SPACE_ID=<space-id>` and restart the app.
   `GET /api/health` then reports `"genie": true`.
-- **As a Databricks App:** either paste it as the value of `DATACAPY_GENIE_SPACE_ID` in `../app.yaml`, or
-  add the space as an app resource (listed as **Genie Agent** or **Genie space**, depending on your workspace;
-  key `genie-space`, permission **Can run**) and change that entry to `valueFrom: genie-space`.
+- **As a Databricks App:** `../app.yaml` reads the ID from the app resource with key `genie-space` (listed as
+  **Genie Agent** or **Genie space**, depending on your workspace; permission **Can run**).
+  `python deploy_app.py` adds that resource for you, using `DATACAPY_GENIE_SPACE_ID` from `.env`.
 
 When the app calls Genie, it does so as the app's service principal, so that principal needs **Can run** on the
 space (the app resource grants this), **Can use** on the SQL warehouse, and `USE CATALOG`, `USE SCHEMA` and

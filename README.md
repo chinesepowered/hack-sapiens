@@ -124,8 +124,10 @@ DataCapy is built end to end on Databricks and runs on a Free Edition workspace.
 ### Databricks Apps: one deployable app
 
 - **What:** `app.yaml` runs `python -m app.main`, a single FastAPI process that serves the API and the static UI on the
-  platform's port. The SQL warehouse comes in as an app resource (`valueFrom: sql-warehouse`); the Genie space can
-  too. Authentication is the app's service principal, so there are no tokens in the code.
+  platform's port. Everything it connects to comes in as an app resource: the SQL warehouse, the Genie space, the text
+  and vision model endpoints and the MLflow experiment (`valueFrom: sql-warehouse`, `genie-space`, `text-model`,
+  `vision-model`). Authentication is the app's service principal, so there are no tokens or IDs in the code.
+  [`deploy_app.py`](deploy_app.py) creates the app, its resources and its grants with the Databricks SDK, then deploys.
 - **Why it matters:** the same code runs locally with a personal token in `.env` and in the workspace as an app.
 
 ### Lakeflow Jobs: photos from anywhere
@@ -229,23 +231,38 @@ Traces appear in the `/Shared/datacapy` MLflow experiment.
 
 ### Deploy as a Databricks App
 
-1. Create the app, upload the code (`sync` skips everything in `.gitignore`, so your `.env` stays local) and deploy:
-   ```bash
-   databricks apps create datacapy
-   databricks sync . /Workspace/Users/<you>/datacapy
-   databricks apps deploy datacapy --source-code-path /Workspace/Users/<you>/datacapy
-   ```
-2. Add app resources: the SQL warehouse (key `sql-warehouse`, **Can use**), optionally the Genie space (key
-   `genie-space`, **Can run**), and the serving endpoints Capy should use (**Can query**) if the app can't see them.
+**Quickest:** with `.env` set up as above (host, token, warehouse ID, and the Genie space ID from step 3), run:
+
+```bash
+python deploy_app.py
+```
+
+It uses the Databricks SDK, so no CLI is needed. It creates the app `datacapy` with the resources `app.yaml` reads
+(the SQL warehouse, the Genie space, a text and a vision model endpoint, and the MLflow experiment for traces), grants
+the app's service principal access to the schema and the Volume, uploads only the app's own files (never `.env`),
+deploys, and prints the app's URL. Run it again to redeploy after a change.
+
+**By hand**, with the Databricks CLI:
+
+1. Create the app: `databricks apps create datacapy`.
+2. On the app's page, add the resources listed at the top of [`app.yaml`](app.yaml): the SQL warehouse (key
+   `sql-warehouse`, **Can use**), the Genie space (`genie-space`, **Can run**), a text and a vision model endpoint
+   (`text-model` and `vision-model`, **Can query**), and the `/Shared/datacapy` MLflow experiment (`experiment`,
+   **Can edit**).
 3. Grant the app's service principal access to the data (its application ID is on the app's page):
    ```sql
    GRANT USE CATALOG ON CATALOG workspace TO `<app-service-principal-id>`;
    GRANT USE SCHEMA, SELECT, MODIFY ON SCHEMA workspace.datacapy TO `<app-service-principal-id>`;
    GRANT READ VOLUME, WRITE VOLUME ON VOLUME workspace.datacapy.photos TO `<app-service-principal-id>`;
    ```
-4. Put the Genie space ID in `app.yaml` (or use `valueFrom: genie-space`) and redeploy.
-5. For traces, give the service principal **Can edit** on the `/Shared/datacapy` MLflow experiment (or add the
-   experiment as an app resource). Without it the app still works, with tracing off; `/api/health` shows which.
+4. Upload the code (`sync` skips everything in `.gitignore`, so your `.env` stays local) and deploy:
+   ```bash
+   databricks sync . /Workspace/Users/<you>/datacapy
+   databricks apps deploy datacapy --source-code-path /Workspace/Users/<you>/datacapy
+   ```
+
+On Free Edition an app stops 24 hours after it starts or deploys. Start it again from its page, or rerun
+`python deploy_app.py`.
 
 ### Offline demo mode (no workspace needed)
 
@@ -278,6 +295,7 @@ notebooks/       setup.sql and the caption_volume.py Lakeflow Job
 genie/           create_space.py makes the "Capy" Genie space via the Genie API; README.md explains it
 demo/            the illustrated sample day, seed.py (offline) and feed.py (live)
 app.yaml         Databricks Apps config
+deploy_app.py    creates and deploys the Databricks App with the SDK
 ```
 
 ## What's next
