@@ -2,7 +2,9 @@
 
 **Remember your day yourself. Capy gives hints, not answers.**
 
-Demo video: (link coming) · Track: **Memory and Senses** · Built on **Databricks**, running on Free Edition
+**[Watch the 3-minute demo video](https://www.youtube.com/watch?v=vvWbEszrw6o)** · Track: **Memory and Senses** · Built on **Databricks**, running on Free Edition
+
+[![DataCapy: watch the 3-minute demo on YouTube](docs/demo-video.jpg)](https://www.youtube.com/watch?v=vvWbEszrw6o)
 
 DataCapy is a capybara in a hot spring that helps you remember your own day. As the day goes, you feed it
 photos and quick notes, and a vision model on Databricks turns each one into a captioned moment in a Delta table.
@@ -287,10 +289,6 @@ app.yaml         Databricks Apps config
 - **More senses:** short voice memos and sounds as moments, so Capy can ask "what song was playing?"
 - **For families and carers:** a gentle daily replay that relatives can add photos to, designed together with people
   who live with memory loss.
-
-## Team
-
-Built at the Sapiens hackathon, December 5, 2026, by: *(team names)*
 
 ## References
 
