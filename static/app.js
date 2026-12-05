@@ -299,7 +299,7 @@ function showGenie(g) {
   const box = $('#genieBox');
   if (!g || (!g.sql && !g.text)) { box.hidden = true; return; }
   box.hidden = false;
-  $('#genieText').textContent = g.text || g.description || '';
+  $('#genieText').innerHTML = esc(g.text || g.description || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   $('#genieSql').textContent = g.sql || '';
   $('#genieSql').hidden = !g.sql;
   const cols = g.columns || [], rows = g.rows || [];
