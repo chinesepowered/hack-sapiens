@@ -11,7 +11,8 @@ const { chromium } = require('playwright');
 const ROOT = __dirname, REPO = path.join(ROOT, '..'), BUILD = path.join(ROOT, 'build');
 const BASE = process.env.DATACAPY_URL || 'http://localhost:8020';
 const OUT = path.join(ROOT, 'out', 'datacapy-demo.mp4');
-const W = 1920, H = 1080, ZOOM = 1.5, GAP = 0.45;
+const W = 1920, H = 1080, ZOOM = 1.5, GAP = 0.45, TZ = process.env.DATACAPY_TZ || 'America/Los_Angeles';
+const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());  // YYYY-MM-DD
 const nar = JSON.parse(fs.readFileSync(path.join(ROOT, 'narration.json'), 'utf8'));
 const dur = JSON.parse(fs.readFileSync(path.join(BUILD, 'audio', 'durations.json'), 'utf8'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -62,10 +63,10 @@ const yz = (w = 58) => `<svg viewBox="-20 -24 40 44" width="${w}" height="${w * 
 const CARDS = {
   title: page(`<div class="slide">
     <div class="kicker">Memory and Senses track</div>
-    <div style="display:flex;align-items:center;gap:22px;margin-top:40px">${yz(110)}<h1 class="big" style="font-size:150px;margin:0;line-height:1">DataCapy</h1></div>
+    <div style="display:flex;align-items:center;gap:20px;margin-top:40px">${yz(96)}<h1 class="big" style="font-size:128px;margin:0;line-height:1">DataCapy</h1></div>
     <p class="big" style="font-size:54px;font-weight:600;margin:46px 0 0;max-width:720px;line-height:1.2">Remember your day yourself.</p>
     <p style="font:700 40px/1.3 Nunito,sans-serif;color:#76604e;margin:18px 0 0;max-width:700px">Capy gives hints, not answers.</p>
-    <div class="scene-wrap" style="right:90px;top:190px;width:1010px">${SCENE}<p class="bubble">What did you have for lunch on Tuesday?</p></div>
+    <div class="scene-wrap" style="right:70px;top:210px;width:930px">${SCENE}<p class="bubble">What did you have for lunch on Tuesday?</p></div>
   </div>`),
   problem: page(`<div class="slide">
     <div class="kicker fade" id="k">The problem</div>
@@ -151,8 +152,14 @@ async function glide(page, target, ms = 550) {
   let x, y;
   if (Array.isArray(target)) [x, y] = target;
   else {
-    const box = await page.locator(target).first().boundingBox();
+    const loc = page.locator(target).first();
+    let box = await loc.boundingBox();
     if (!box) throw new Error(`not visible: ${target}`);
+    if (box.y < 0 || box.y + box.height > H - 8) {  // off screen: scroll it into view first, like a person would
+      await loc.evaluate(el => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      await sleep(750);
+      box = await loc.boundingBox();
+    }
     x = box.x + box.width / 2; y = box.y + box.height / 2;
   }
   const [x0, y0] = mouse, n = Math.max(10, Math.round(ms / 18));
@@ -176,7 +183,7 @@ async function recordScene(browser, name, { url, html, zoom = 1, ready }, plan) 
   const dir = path.join(BUILD, 'raw', name);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir, size: { width: W, height: H } } });
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, timezoneId: TZ, recordVideo: { dir, size: { width: W, height: H } } });
   await ctx.addInitScript(overlay, zoom);
   const pg = await ctx.newPage();
   const t0 = Date.now(), now = () => (Date.now() - t0) / 1000;
@@ -202,7 +209,7 @@ async function recordScene(browser, name, { url, html, zoom = 1, ready }, plan) 
   return log.map(l => ({ ...l, video }));
 }
 
-const card = (name, plan) => browser => recordScene(browser, name, { html: CARDS[name] }, plan);
+const card = (name, plan) => [name, browser => recordScene(browser, name, { html: CARDS[name] }, plan)];
 
 const SCENES = [
   card('title', [['hook', async (p, at) => {
@@ -214,7 +221,7 @@ const SCENES = [
     ['prob2', async (p, at) => { await at(0.2); await p.evaluate(() => on('#r1')); }],
     ['prob3', async (p, at) => { await at(0.2); await p.evaluate(() => on('#r2')); await at(4.2); await p.evaluate(() => on('#r3')); }, { tail: 0.7 }],
   ]),
-  browser => recordScene(browser, 'app', {
+  ['app', browser => recordScene(browser, 'app', {
     url: `${BASE}/?voice=0&tab=replay`, zoom: ZOOM,
     ready: async p => p.waitForFunction(() => !/Waking/.test(document.querySelector('#powered').textContent)
       && +document.querySelector('#memCount').textContent > 0 && /holding/.test(document.querySelector('#bubble').textContent)),
@@ -226,6 +233,7 @@ const SCENES = [
     ['feed1', async (p, at) => {
       await click(p, '[data-tab=feed]');
       await at(1.0); await glide(p, '.drop'); await p.setInputFiles('#photoInput', path.join(REPO, 'demo', 'sample_day', 'table14.jpg'));
+      await p.locator('#queue input[data-k=when]').fill(`${TODAY}T16:05`);
       await at(2.0); await click(p, '#queue input[data-k=note]', 400); await type(p, 'Demo table: 14, by the window', 38);
     }],
     ['feed2', async (p, at) => {
@@ -254,15 +262,15 @@ const SCENES = [
       await at(2.4); await p.keyboard.press('Enter');
     }],
     ['replay4', async (p, at) => {
-      await click(p, '#replayCard .next-btn', 400);
+      await click(p, '#replayCard .next-btn', 400); await smoothScroll(p, 0);
       await at(0.9); await click(p, '#replayCard input', 300); await type(p, p.replay[1].answer.split(' ')[0] === 'burrito' ? 'a burrito' : 'not sure', 45);
       await p.keyboard.press('Enter');
       await at(3.7); await type(p, p.replay[1].answer, 38); await p.keyboard.press('Enter');
     }, { tail: 0.4 }],
     ['replay5', async (p, at) => {
-      await click(p, '#replayCard .next-btn', 400);
+      await click(p, '#replayCard .next-btn', 400); await smoothScroll(p, 0);
       await at(2.2); await click(p, '#replayCard input', 300); await type(p, p.replay[2].answer, 60); await p.keyboard.press('Enter');
-      await at(4.5); await click(p, '#replayCard .next-btn', 400);
+      await at(4.5); await click(p, '#replayCard .next-btn', 400); await smoothScroll(p, 0);
     }, { tail: 0.9 }],
     ['ask1', async (p, at) => {
       await click(p, '[data-tab=ask]');
@@ -275,7 +283,7 @@ const SCENES = [
       await at(4.0); await click(p, '#askCard .hint-btn');
       await at(7.0); await click(p, '#askCard input', 350); await type(p, r.answer, 90); await p.keyboard.press('Enter');
     }, { tail: 1.2 }],
-  ]),
+  ])],
   card('arch', [
     ['arch1', null, { lead: 0.2 }],
     ['arch2', async (p, at) => {
@@ -289,14 +297,14 @@ const SCENES = [
       await at(3.6); await p.evaluate(() => document.querySelector('#pill').classList.add('glow'));
     }, { tail: 0.6 }],
   ]),
-  browser => recordScene(browser, 'close', {
+  ['close', browser => recordScene(browser, 'close', {
     html: CARDS.close,
     ready: async p => p.evaluate(() => { yuzus(4); document.querySelector('#capy').classList.add('happy'); }),
   }, [['close', async (p, at) => {
     await p.evaluate(() => on('#c1'));
     await at(2.2); await p.evaluate(() => on('#c2'));
     await at(4.6); await p.evaluate(() => on('#c3'));
-  }, { lead: 0.3, tail: 2.2 }]]),
+  }, { lead: 0.3, tail: 2.2 }]])],
 ];
 
 /* ---------- ffmpeg: cut each segment, lay its narration under it, join ---------- */
@@ -328,10 +336,17 @@ function assemble(log) {
 
 (async () => {
   const logFile = path.join(BUILD, 'timeline.json');
+  // --only title,close re-records just those scenes and keeps the rest of the last recording
+  const onlyArg = process.argv.find(a => a.startsWith('--only='));
+  const only = onlyArg ? onlyArg.slice(7).split(',') : null;
   if (!process.argv.includes('--assemble')) {
+    const old = only ? JSON.parse(fs.readFileSync(logFile, 'utf8')) : [];
     const browser = await chromium.launch();
     const log = [];
-    for (const scene of SCENES) log.push(...await scene(browser));
+    for (const [name, record] of SCENES) {
+      if (!only || only.includes(name)) log.push(...await record(browser));
+      else log.push(...old.filter(l => l.scene === name));
+    }
     await browser.close();
     fs.writeFileSync(logFile, JSON.stringify(log, null, 1));
   }
