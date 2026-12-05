@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 const ROOT = __dirname, REPO = path.join(ROOT, '..'), BUILD = path.join(ROOT, 'build');
 const BASE = process.env.DATACAPY_URL || 'http://localhost:8000';
 const OUT = path.join(ROOT, 'out', 'datacapy-demo.mp4');
-const W = 1920, H = 1080, ZOOM = 1.5, GAP = 0.45, TZ = process.env.DATACAPY_TZ || 'America/Los_Angeles';
+const W = 1920, H = 1080, ZOOM = 1.5, GAP = 0.45, FF = 3, TZ = process.env.DATACAPY_TZ || 'America/Los_Angeles';
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());  // YYYY-MM-DD
 const nar = JSON.parse(fs.readFileSync(path.join(ROOT, 'narration.json'), 'utf8'));
 const dur = JSON.parse(fs.readFileSync(path.join(BUILD, 'audio', 'durations.json'), 'utf8'));
@@ -197,10 +197,12 @@ async function recordScene(browser, name, { url, html, zoom = 1, ready }, plan) 
   for (const [id, actions, opts = {}] of plan) {
     const start = now(), lead = opts.lead || 0;
     const at = async s => { const w = (start + lead + s - now()) * 1000; if (w > 0) await sleep(w); };
+    let arrived = null;
+    pg.arrived = () => { arrived = now() - start; };  // a live model call just came back (see assemble)
     if (actions) await actions(pg, at);
     const w = (start + lead + dur[id] + GAP + (opts.tail || 0) - now()) * 1000;
     if (w > 0) await sleep(w);
-    log.push({ id, scene: name, start, end: now(), lead });
+    log.push({ id, scene: name, start, end: now(), lead, ...(arrived != null && { arrived }) });
     console.log(`  ${id.padEnd(8)} ${start.toFixed(2)} → ${now().toFixed(2)}  (speech ${dur[id].toFixed(2)})`);
   }
   await sleep(300);
@@ -243,6 +245,7 @@ const SCENES = [
       await click(p, '#feedGo', 400);
       await at(2.5); await glide(p, '#capy', 800);
       await p.waitForFunction(() => /Mmm|couldn't/.test(document.querySelector('#bubble').textContent));
+      p.arrived();
       await sleep(1500); await click(p, '[data-tab=memories]');
       await sleep(1200); await glide(p, '.mem', 700);
       await sleep(1600); await smoothScroll(p, 330);
@@ -257,6 +260,7 @@ const SCENES = [
       await click(p, '#replayGo', 450);
       p.replay = (await (await res).json()).questions;
       await p.waitForSelector('#replayCard .hint-btn');
+      p.arrived();
     }],
     ['replay2', async (p, at) => {
       await at(2.3); await click(p, '#replayCard .hint-btn');
@@ -302,6 +306,7 @@ const SCENES = [
       await at(1.0); await glide(p, '#capy', 900);
       p.askRes = await p.ask;
       await p.waitForSelector('#askCard .hint-btn', { timeout: 180000 });
+      p.arrived();
       await sleep(600); await glide(p, '#askCard .hints', 700);
     }, { tail: 0.3 }],
     ['ask3', async (p, at) => {
@@ -351,22 +356,56 @@ const SCENES = [
   }, { lead: 0.3, tail: 2.2 }]])],
 ];
 
+/* ---------- the "3x speed" label shown over a sped-up wait ---------- */
+async function renderBadge(browser) {
+  const file = path.join(BUILD, 'badge-ff.png');
+  const page = await browser.newPage();
+  await page.setContent(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap">
+    <style>body{margin:0;background:transparent}#w{display:inline-block;padding:14px 18px 22px}
+    #b{display:flex;align-items:center;gap:14px;padding:12px 30px 12px 24px;border-radius:999px;background:#11625f;color:#fff;
+      font:600 34px/1.2 "Fredoka",system-ui,sans-serif;box-shadow:0 6px 16px rgba(47,34,25,.28)}</style>
+    <div id="w"><div id="b"><svg width="38" height="26" viewBox="0 0 38 26"><path d="M1 1l17 12L1 25zM19 1l17 12-17 12z" fill="#f7c315"/></svg>${FF}× speed</div></div>`,
+    { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('#w').screenshot({ path: file, omitBackground: true });
+  await page.close();
+  return file;
+}
+
 /* ---------- ffmpeg: cut each segment, lay its narration under it, join ---------- */
-function assemble(log) {
+function assemble(log, badge) {
   const segDir = path.join(BUILD, 'segments');
   fs.rmSync(segDir, { recursive: true, force: true });
   fs.mkdirSync(segDir, { recursive: true });
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   const list = [];
   log.forEach((s, i) => {
-    const len = (s.end - s.start).toFixed(3), out = path.join(segDir, `${String(i).padStart(2, '0')}-${s.id}.mkv`);
-    let vf = 'fps=30,format=yuv420p';
-    let af = `adelay=${Math.round(s.lead * 1000)}:all=1,apad,aresample=48000`;
-    if (i === 0) { vf += ',fade=t=in:st=0:d=0.6'; }
-    if (i === log.length - 1) { vf += `,fade=t=out:st=${(len - 1.2).toFixed(2)}:d=1.2`; af += `,afade=t=out:st=${(len - 1.2).toFixed(2)}:d=1.2`; }
-    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', s.start.toFixed(3), '-t', len, '-i', s.video,
-      '-i', path.join(BUILD, 'audio', `${s.id}.mp3`),
-      '-filter_complex', `[0:v]${vf}[v];[1:a]${af}[a]`, '-map', '[v]', '-map', '[a]', '-t', len,
+    const len = s.end - s.start, out = path.join(segDir, `${String(i).padStart(2, '0')}-${s.id}.mkv`);
+    // A live model call that came back well after the narration ended leaves dead air. Play that wait
+    // at FF x speed with a label saying so, and return to normal speed just before the answer shows.
+    const from = s.lead + dur[s.id] + 0.35, to = s.arrived != null ? s.arrived - 0.25 : 0;
+    const ff = to - from > 2;
+    const outLen = ff ? len - (to - from) * (1 - 1 / FF) : len;
+    let fades = '', af = `adelay=${Math.round(s.lead * 1000)}:all=1,apad,aresample=48000`;
+    if (i === 0) fades += ',fade=t=in:st=0:d=0.6';
+    if (i === log.length - 1) {
+      fades += `,fade=t=out:st=${(outLen - 1.2).toFixed(2)}:d=1.2`;
+      af += `,afade=t=out:st=${(outLen - 1.2).toFixed(2)}:d=1.2`;
+    }
+    const inputs = ['-ss', s.start.toFixed(3), '-t', len.toFixed(3), '-i', s.video, '-i', path.join(BUILD, 'audio', `${s.id}.mp3`)];
+    let vg = `[0:v]fps=30,format=yuv420p${fades}[v]`;
+    if (ff) {
+      inputs.push('-loop', '1', '-i', badge);
+      vg = `[0:v]fps=30,split=3[p0][p1][p2];`
+        + `[p0]trim=end=${from.toFixed(3)},setpts=PTS-STARTPTS[x0];`
+        + `[p1]trim=start=${from.toFixed(3)}:end=${to.toFixed(3)},setpts=(PTS-STARTPTS)/${FF}[x1];`
+        + `[x1][2:v]overlay=x=(W-w)/2:y=H-h-48:shortest=1[y1];`
+        + `[p2]trim=start=${to.toFixed(3)},setpts=PTS-STARTPTS[x2];`
+        + `[x0][y1][x2]concat=n=3:v=1:a=0,fps=30,format=yuv420p${fades}[v]`;
+      console.log(`  ${s.id}: ${(to - from).toFixed(1)} s wait on a live call after the narration, shown at ${FF}x`);
+    }
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', ...inputs,
+      '-filter_complex', `${vg};[1:a]${af}[a]`, '-map', '[v]', '-map', '[a]', '-t', outLen.toFixed(3),
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-c:a', 'pcm_s16le', '-ac', '2', out]);
     list.push(`file '${out}'`);
   });
@@ -394,5 +433,8 @@ function assemble(log) {
     await browser.close();
     fs.writeFileSync(logFile, JSON.stringify(log, null, 1));
   }
-  assemble(JSON.parse(fs.readFileSync(logFile, 'utf8')));
+  const browser = await chromium.launch();
+  const badge = await renderBadge(browser);
+  await browser.close();
+  assemble(JSON.parse(fs.readFileSync(logFile, 'utf8')), badge);
 })().catch(e => { console.error(e); process.exit(1); });
