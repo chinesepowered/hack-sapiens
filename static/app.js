@@ -26,6 +26,15 @@ const hhmm = ts => {
   const [h, m] = ts.slice(11, 16).split(':').map(Number);
   return `${(h % 12) || 12}:${pad(m)} ${h < 12 ? 'am' : 'pm'}`;
 };
+// SQL results return timestamps as ISO strings ("2026-12-05T13:30:00.000Z"). They are already the
+// person's wall-clock time, so show "Dec 5, 1:30 pm" from the digits, with no time-zone conversion.
+const ISO_TS = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z?$/;
+const cell = v => {
+  const s = v == null ? '' : String(v);
+  if (!ISO_TS.test(s)) return s;
+  const day = new Date(`${s.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return `${day}, ${hhmm(s)}`;
+};
 const dayLabel = ts => new Date(`${ts.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 
 /* ---------- Capy ---------- */
@@ -304,7 +313,7 @@ function showGenie(g) {
   $('#genieSql').hidden = !g.sql;
   const cols = g.columns || [], rows = g.rows || [];
   $('#genieRows').innerHTML = rows.length
-    ? `<div class="table-wrap"><table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, 8).map(row => `<tr>${row.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    ? `<div class="table-wrap"><table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.slice(0, 8).map(row => `<tr>${row.map(v => `<td>${esc(cell(v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
     : '';
 }
 async function askCapy(e) {

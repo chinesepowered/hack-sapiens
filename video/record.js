@@ -315,6 +315,16 @@ const SCENES = [
         await smoothScroll(p, 0); await sleep(400);
         await click(p, '#genieBox summary', 600);
         await sleep(900); await glide(p, '#genieSql', 800);
+        // then rest the pointer just past the end of the SQL, where it covers no text
+        await sleep(1100);
+        const end = await p.locator('#genieSql').evaluate(el => {
+          const r = document.createRange(); r.selectNodeContents(el);
+          const rects = [...r.getClientRects()].filter(x => x.width > 0), last = rects[rects.length - 1];
+          const box = el.getBoundingClientRect();
+          return last && { fx: (last.right - box.left) / box.width, fy: (last.top + last.height / 2 - box.top) / box.height };
+        });
+        const b = await p.locator('#genieSql').boundingBox();
+        if (end && b) await glide(p, [Math.min(b.x + end.fx * b.width + 18, b.x + b.width - 34), b.y + end.fy * b.height], 600);
       }
     }, { tail: 2.2 }],
   ])],
