@@ -35,32 +35,32 @@
     {
       "id": "feed2",
       "scene": "app",
-      "text": "Each one becomes a moment: when it happened, where you were, who was there, and the small details worth remembering. Here, Cappy is running in demo mode on a laptop; connected to Databricks, a vision model writes each moment from the photo."
+      "text": "A vision model on Databricks looks at each photo and writes the moment: when it happened, where you were, who was there, and the small details worth remembering, like the words on a slide or a locker number. It all lands in a Delta table."
     },
     {
       "id": "replay1",
       "scene": "app",
-      "text": "In the evening, Cappy runs a replay. It picks moments from your day and asks about each one, starting from a cue: the time and the place."
+      "text": "In the evening, Cappy runs a replay. A model reads your day and writes a question for each moment, starting from a cue: the time and the place."
     },
     {
       "id": "replay2",
       "scene": "app",
-      "text": "What did the kickoff slide say? Not sure? Ask for a hint. Hints get stronger one step at a time: first the scene, then the moment with the answer blanked out."
+      "text": "Not sure? Ask for a hint. Hints get stronger one step at a time: first the scene, then a detail, then a strong cue, like the first letter."
     },
     {
       "id": "replay3",
       "scene": "app",
-      "text": "Enhance humans, don't replace them. Plop! That's a yuzu."
+      "text": "Get it right, and plop! A yuzu lands in the onsen."
     },
     {
       "id": "replay4",
       "scene": "app",
-      "text": "Close answers get a nudge instead of a red X. A burrito bowl, with extra guac. Two yuzus."
+      "text": "Half right? Cappy grades generously, and nudges you along instead of marking you wrong."
     },
     {
       "id": "replay5",
       "scene": "app",
-      "text": "And who did you meet at the coffee cart? Jonah. Three for three."
+      "text": "And the last one. Three for three!"
     },
     {
       "id": "ask1",
@@ -70,7 +70,17 @@
     {
       "id": "ask2",
       "scene": "app",
-      "text": "Instead of blurting it out, Cappy nudges you: a backpack, a charger, the lockers by the east stairs. Forty-two! Another yuzu."
+      "text": "First, a Genie space named Cappy turns the question into real SQL over your Delta tables, and finds the moment. Then Cappy turns what Genie found into hints, never the answer."
+    },
+    {
+      "id": "ask3",
+      "scene": "app",
+      "text": "So you still do the remembering. Forty-two! Another yuzu."
+    },
+    {
+      "id": "ask4",
+      "scene": "app",
+      "text": "And if you're curious, open the lookup to see exactly how Genie found it."
     },
     {
       "id": "arch1",

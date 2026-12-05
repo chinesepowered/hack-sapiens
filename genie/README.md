@@ -9,6 +9,10 @@ The app works without a Genie space (Ask Capy then searches your moments directl
 
 ## 1. Create the space
 
+**Quickest:** with your workspace settings in `.env` (host, token, warehouse ID), run `python -m genie.create_space`.
+It creates the space through the Genie API with the tables, instructions, sample questions and example SQL below,
+and prints the space ID. Run it again later to update the space. Or set it up by hand:
+
 1. Run [`../notebooks/setup.sql`](../notebooks/setup.sql) first, so the tables exist.
 2. In your workspace, open **Genie** from the sidebar and create a new space.
 3. Name it **Capy** and pick your SQL warehouse (Free Edition has one).

@@ -25,12 +25,14 @@ HINT_RULES = (
 CAPTION_SYSTEM = (
     "You turn a photo from someone's day into a memory record they can be quizzed on later. "
     "Reply with only a JSON object with these string keys: "
-    "caption (one vivid past-tense sentence in second person, e.g. 'You listened to a talk about...'), "
+    "caption (one or two vivid past-tense sentences in second person that name the most memorable specifics: "
+    "who, what was said or shown, text on screens or signs, numbers, food; e.g. 'You split a pepperoni pizza with Sam while the slide showed the Q3 roadmap.'), "
     "people (names only if visible on a badge or slide or given in the note, otherwise short descriptions "
     "like 'person in a green hoodie'; empty string if nobody), "
     "place (as specific as the photo allows), "
     "objects (3 to 6 notable things, comma-separated), "
-    "details (2 or 3 specific, quizzable details: visible text, numbers, colors, food, what was on screen). "
+    "details (2 or 3 specific, quizzable facts as 'Label: value' pairs separated by semicolons, "
+    "e.g. 'Room number: 214; Sam's shirt: red plaid', taken from visible text, numbers, colors, food or the note). "
     "Treat the user's note as true. Never invent names."
 )
 
@@ -84,8 +86,27 @@ def _brief(m: dict) -> dict:
     return out
 
 
-def _hints(raw) -> list[str]:
+def _strong_cue(answer: str) -> str:
+    a = answer.strip().rstrip(".!?")
+    digits = re.sub(r"\D", "", a)
+    if digits and digits == re.sub(r"\s", "", a):
+        return f"It's a {len(digits)}-digit number that starts with {digits[0]}."
+    words = a.split()
+    if len(words) == 1:
+        return f"It starts with '{a[:1].upper()}' and has {len(re.sub(r'[^A-Za-z]', '', a))} letters."
+    return f"It's {len(words)} words, starting with '{a[:1].upper()}'."
+
+
+_COUNTS = re.compile(r"\b(letters?|words?|digits?|characters?|syllables?)\b", re.I)
+
+
+def _hints(raw, answer: str = "") -> list[str]:
     hints = [_s(h) for h in (raw or []) if _s(h)][:3]
+    if answer and len(answer) > 2:  # a hint must never give the answer away
+        hints = [re.sub(re.escape(answer.rstrip(".")), "___", h, flags=re.I) for h in hints]
+    numeric = bool(re.fullmatch(r"[\d\s.,]+", answer or ""))
+    if answer and len(hints) == 3 and (numeric or _COUNTS.search(hints[2])):
+        hints[2] = _strong_cue(answer)  # models miscount letters and words, and give numbers away, so do it here
     return hints or ["Think back to where you were."]
 
 
@@ -99,7 +120,7 @@ def caption(jpeg: bytes | None, note: str, when: str) -> dict:
         content = [{"type": "text", "text": text}, llm.image_part(jpeg)]
         out = llm.complete_json(CAPTION_SYSTEM, content, kind="vision", max_tokens=600)
     else:
-        out = llm.complete_json(CAPTION_SYSTEM, text + "\nThere is no photo; use the note only.", max_tokens=600)
+        out = llm.complete_json(CAPTION_SYSTEM, text + "\nThere is no photo; use the note only.", max_tokens=1500)
     return {k: _s(out.get(k)) for k in ("caption", "people", "place", "objects", "details")}
 
 
@@ -112,14 +133,14 @@ def replay(moments: list[dict], count: int) -> list[dict]:
         return _offline_replay(moments, count)
     payload = json.dumps([_brief(m) for m in moments[-60:]], ensure_ascii=False)
     out = llm.complete_json(REPLAY_SYSTEM, f"Write {min(count, len(moments))} questions.\nMoments:\n{payload}",
-                            max_tokens=1800)
+                            max_tokens=3000)
     questions = []
     for q in out.get("questions", []):
         mid = _s(q.get("moment_id"))
         if mid not in by_id or not q.get("question") or not q.get("answer"):
             continue
         questions.append({"moment_id": mid, "question": _s(q["question"]), "answer": _s(q["answer"]),
-                          "hints": _hints(q.get("hints")), "capy_line": _s(q.get("capy_line")),
+                          "hints": _hints(q.get("hints"), _s(q["answer"])), "capy_line": _s(q.get("capy_line")),
                           "happened_at": by_id[mid]["happened_at"]})
     return questions[:count]
 
@@ -133,12 +154,19 @@ def ask(question: str, moments: list[dict], genie: dict | None = None) -> dict:
     if genie and (genie.get("text") or genie.get("rows")):
         lookup = {k: genie.get(k) for k in ("text", "columns", "rows")}
         parts.append("Database lookup by Genie:\n" + json.dumps(lookup, ensure_ascii=False)[:4000])
-    out = llm.complete_json(ASK_SYSTEM, "\n\n".join(parts), max_tokens=700)
-    mid = _s(out.get("moment_id"))
-    found = bool(out.get("found")) and bool(_s(out.get("answer")))
-    return {"found": found, "moment_id": mid if any(m["id"] == mid for m in moments) else "",
-            "answer": _s(out.get("answer")), "hints": _hints(out.get("hints")),
-            "capy_line": _s(out.get("capy_line"))}
+    # Reasoning models spend part of max_tokens thinking, so leave room; and try twice before giving up.
+    for _ in range(2):
+        out = llm.complete_json(ASK_SYSTEM, "\n\n".join(parts), max_tokens=1600)
+        mid, answer = _s(out.get("moment_id")), _s(out.get("answer"))
+        if out.get("found") is not False and answer:
+            return {"found": True, "moment_id": mid if any(m["id"] == mid for m in moments) else "",
+                    "answer": answer, "hints": _hints(out.get("hints"), answer), "capy_line": _s(out.get("capy_line"))}
+    # Still nothing: search the moments directly before telling the user Capy can't find it.
+    fallback = _offline_ask(question, moments)
+    if fallback.get("found"):
+        fallback["capy_line"] = _s(out.get("capy_line")) or fallback["capy_line"]
+        return fallback
+    return {"found": False, "moment_id": "", "answer": "", "hints": [], "capy_line": _s(out.get("capy_line"))}
 
 
 @llm.traced("grade_recall")
@@ -152,7 +180,7 @@ def grade(question: str, answer: str, attempt: str) -> dict:
         line = {"correct": random.choice(YAY), "close": "So close! Keep going.", "wrong": "Hmm, not quite. Try a hint."}
         return {"verdict": verdict, "capy_line": line[verdict]}
     out = llm.complete_json(GRADE_SYSTEM, f"Question: {question}\nTrue answer: {answer}\nUser's attempt: {attempt}",
-                            max_tokens=200)
+                            max_tokens=700)
     verdict = out.get("verdict") if out.get("verdict") in ("correct", "close", "wrong") else "wrong"
     return {"verdict": verdict, "capy_line": _s(out.get("capy_line"))}
 
@@ -202,13 +230,7 @@ def _offline_hints(m: dict, answer: str) -> list[str]:
     if "___" not in masked or not masked.replace("___", "").strip(" .,"):
         masked = "Think about who was there and what you could see."
     detail = masked
-    digits = re.sub(r"\D", "", answer)
-    if digits and digits == answer.replace(" ", ""):
-        cue = f"It's a {len(digits)}-digit number that starts with {digits[0]}."
-    else:
-        n = len(answer.split())
-        cue = f"It's {n} word{'s' if n != 1 else ''} and starts with '{answer[:1].upper()}'."
-    return [scene, detail, cue]
+    return [scene, detail, _strong_cue(answer)]
 
 
 def _question(m: dict, fact: dict | None) -> dict:

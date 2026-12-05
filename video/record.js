@@ -9,7 +9,7 @@ const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 
 const ROOT = __dirname, REPO = path.join(ROOT, '..'), BUILD = path.join(ROOT, 'build');
-const BASE = process.env.DATACAPY_URL || 'http://localhost:8020';
+const BASE = process.env.DATACAPY_URL || 'http://localhost:8000';
 const OUT = path.join(ROOT, 'out', 'datacapy-demo.mp4');
 const W = 1920, H = 1080, ZOOM = 1.5, GAP = 0.45, TZ = process.env.DATACAPY_TZ || 'America/Los_Angeles';
 const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());  // YYYY-MM-DD
@@ -223,8 +223,11 @@ const SCENES = [
   ]),
   ['app', browser => recordScene(browser, 'app', {
     url: `${BASE}/?voice=0&tab=replay`, zoom: ZOOM,
-    ready: async p => p.waitForFunction(() => !/Waking/.test(document.querySelector('#powered').textContent)
-      && +document.querySelector('#memCount').textContent > 0 && /holding/.test(document.querySelector('#bubble').textContent)),
+    ready: async p => {
+      p.setDefaultTimeout(120000);
+      await p.waitForFunction(() => !/Waking/.test(document.querySelector('#powered').textContent)
+        && +document.querySelector('#memCount').textContent > 0 && /holding/.test(document.querySelector('#bubble').textContent));
+    },
   }, [
     ['meet', async (p, at) => {
       await at(1.2); await glide(p, '#capy', 900);
@@ -232,57 +235,88 @@ const SCENES = [
     }],
     ['feed1', async (p, at) => {
       await click(p, '[data-tab=feed]');
-      await at(1.0); await glide(p, '.drop'); await p.setInputFiles('#photoInput', path.join(REPO, 'demo', 'sample_day', 'table14.jpg'));
+      await at(0.9); await glide(p, '.drop'); await p.setInputFiles('#photoInput', path.join(REPO, 'demo', 'sample_day', 'table14.jpg'));
       await p.locator('#queue input[data-k=when]').fill(`${TODAY}T16:05`);
-      await at(2.0); await click(p, '#queue input[data-k=note]', 400); await type(p, 'Demo table: 14, by the window', 38);
+      await at(1.8); await click(p, '#queue input[data-k=note]', 400); await type(p, 'Demo table: 14, by the window', 38);
     }],
     ['feed2', async (p, at) => {
       await click(p, '#feedGo', 400);
-      await p.waitForFunction(() => /Mmm/.test(document.querySelector('#bubble').textContent), null, { timeout: 120000 });
-      await at(3.0); await click(p, '[data-tab=memories]');
-      await at(4.6); await glide(p, '.mem', 700);
-      await at(6.0); await smoothScroll(p, 360);
-      await at(8.4); await glide(p, '#powered', 800);
-      await at(12.6); await smoothScroll(p, 0);
+      await at(2.5); await glide(p, '#capy', 800);
+      await p.waitForFunction(() => /Mmm|couldn't/.test(document.querySelector('#bubble').textContent));
+      await sleep(1500); await click(p, '[data-tab=memories]');
+      await sleep(1200); await glide(p, '.mem', 700);
+      await sleep(1600); await smoothScroll(p, 330);
+      await at(13.2); await glide(p, '#powered', 800);
+      await at(15.6); await smoothScroll(p, 0);
     }],
     ['replay1', async (p, at) => {
       await click(p, '[data-tab=replay]');
-      await at(3.0); await glide(p, '#replayCount'); await p.selectOption('#replayCount', '3');
-      await at(5.2);
+      await at(2.4); await glide(p, '#replayCount'); await p.selectOption('#replayCount', '3');
+      await at(3.6);
       const res = p.waitForResponse(r => r.url().endsWith('/api/replay'));
       await click(p, '#replayGo', 450);
       p.replay = (await (await res).json()).questions;
+      await p.waitForSelector('#replayCard .hint-btn');
     }],
     ['replay2', async (p, at) => {
-      await at(2.9); await click(p, '#replayCard .hint-btn');
-      await at(8.6); await click(p, '#replayCard .hint-btn', 350);
+      await at(2.3); await click(p, '#replayCard .hint-btn');
+      await at(6.4); await click(p, '#replayCard .hint-btn', 350);
+      await at(9.0); await click(p, '#replayCard .hint-btn', 350);
     }],
     ['replay3', async (p, at) => {
-      await click(p, '#replayCard input', 350); await type(p, p.replay[0].answer, 34);
-      await at(2.4); await p.keyboard.press('Enter');
-    }],
+      await click(p, '#replayCard input', 350); await type(p, p.replay[0].answer, 30);
+      await p.keyboard.press('Enter');
+      await p.waitForSelector('#replayCard .next-btn');
+    }, { tail: 0.6 }],
     ['replay4', async (p, at) => {
       await click(p, '#replayCard .next-btn', 400); await smoothScroll(p, 0);
-      await at(0.9); await click(p, '#replayCard input', 300); await type(p, p.replay[1].answer.split(' ')[0] === 'burrito' ? 'a burrito' : 'not sure', 45);
+      await p.waitForSelector('#replayCard form:not([hidden]) input');
+      const ans = p.replay[1].answer.replace(/[.!]+$/, ''), words = ans.split(/\s+/);
+      await at(0.8); await click(p, '#replayCard input', 300);
+      await type(p, words.length > 1 ? words[0] : `${ans.slice(0, 2)}…`, 60);
       await p.keyboard.press('Enter');
-      await at(3.7); await type(p, p.replay[1].answer, 38); await p.keyboard.press('Enter');
-    }, { tail: 0.4 }],
+      await sleep(300);
+      await p.waitForFunction(() => { const b = document.querySelector('#replayCard form button[type=submit]'); return !b || !b.disabled; });
+      await sleep(900);
+      if (await p.locator('#replayCard form:not([hidden]) input').count()) {
+        await p.keyboard.press('Control+A'); await type(p, ans, 34); await p.keyboard.press('Enter');
+      }
+      await p.waitForSelector('#replayCard .next-btn');
+    }, { tail: 0.8 }],
     ['replay5', async (p, at) => {
       await click(p, '#replayCard .next-btn', 400); await smoothScroll(p, 0);
-      await at(2.2); await click(p, '#replayCard input', 300); await type(p, p.replay[2].answer, 60); await p.keyboard.press('Enter');
-      await at(4.5); await click(p, '#replayCard .next-btn', 400); await smoothScroll(p, 0);
-    }, { tail: 0.9 }],
+      if (!p.replay[2]) return;  // the model wrote fewer questions: the summary is already showing
+      await p.waitForSelector('#replayCard form:not([hidden]) input');
+      await at(0.9); await click(p, '#replayCard input', 300); await type(p, p.replay[2].answer.replace(/[.!]+$/, ''), 34);
+      await p.keyboard.press('Enter');
+      await p.waitForSelector('#replayCard .next-btn');
+      await sleep(1300); await click(p, '#replayCard .next-btn', 400); await smoothScroll(p, 0);
+    }, { tail: 1.0 }],
     ['ask1', async (p, at) => {
       await click(p, '[data-tab=ask]');
-      await at(1.8); await click(p, '#askInput', 400); await type(p, "What's my locker number again?", 32);
-      p.ask = p.waitForResponse(r => r.url().endsWith('/api/ask')).then(r => r.json());
+      await at(1.6); await click(p, '#askInput', 400); await type(p, "What's my locker number again?", 32);
+      p.ask = p.waitForResponse(r => r.url().endsWith('/api/ask'), { timeout: 180000 }).then(r => r.json());
       await p.keyboard.press('Enter');
     }],
     ['ask2', async (p, at) => {
-      const r = await p.ask;
-      await at(4.0); await click(p, '#askCard .hint-btn');
-      await at(7.0); await click(p, '#askCard input', 350); await type(p, r.answer, 90); await p.keyboard.press('Enter');
-    }, { tail: 1.2 }],
+      await at(1.0); await glide(p, '#capy', 900);
+      p.askRes = await p.ask;
+      await p.waitForSelector('#askCard .hint-btn', { timeout: 180000 });
+      await sleep(600); await glide(p, '#askCard .hints', 700);
+    }, { tail: 0.3 }],
+    ['ask3', async (p, at) => {
+      if (await p.locator('#askCard .hint-btn:not([disabled])').count()) await click(p, '#askCard .hint-btn');
+      await at(2.2); await click(p, '#askCard input', 350); await type(p, p.askRes.answer.replace(/[.!]+$/, ''), 90);
+      await p.keyboard.press('Enter');
+      await p.waitForSelector('#askCard .next-btn');
+    }, { tail: 0.6 }],
+    ['ask4', async (p, at) => {
+      if (await p.locator('#genieBox:not([hidden]) summary').count()) {
+        await smoothScroll(p, 0); await sleep(400);
+        await click(p, '#genieBox summary', 600);
+        await sleep(900); await glide(p, '#genieSql', 800);
+      }
+    }, { tail: 2.2 }],
   ])],
   card('arch', [
     ['arch1', null, { lead: 0.2 }],

@@ -2,7 +2,7 @@
 
 **Remember your day yourself. Capy gives hints, not answers.**
 
-Demo video: (link coming) · Track: **Memory and Senses** · Built on **Databricks**, designed for Free Edition
+Demo video: (link coming) · Track: **Memory and Senses** · Built on **Databricks**, running on Free Edition
 
 DataCapy is a capybara in a hot spring that helps you remember your own day. As the day goes, you feed it
 photos and quick notes, and a vision model on Databricks turns each one into a captioned moment in a Delta table.
@@ -45,7 +45,7 @@ blinking, a happy hop) that rewards effort without streaks or guilt.
 
 ## Sponsors used: Databricks
 
-DataCapy is built end to end on Databricks and is designed to fit Free Edition. These are the products it uses:
+DataCapy is built end to end on Databricks and runs on a Free Edition workspace. These are the products it uses:
 
 | Databricks product | What DataCapy uses it for | Where in the code |
 |---|---|---|
@@ -53,7 +53,7 @@ DataCapy is built end to end on Databricks and is designed to fit Free Edition. 
 | **Unity Catalog** | Volume `workspace.datacapy.photos` holds the photos; the schema, tables and column comments are governed in UC. | `app/dbx.py` (`upload`, `download`), `app/store.py` (`setup_sql`), `notebooks/setup.sql` |
 | **Delta Lake** | Two tables: `moments` (your day) and `recalls` (every attempt, hints used, right or wrong). | `app/store.py` (`DeltaStore`) |
 | **Databricks SQL warehouse** + Statement Execution API | Every read and write from the app, as parameterized SQL; the yuzu tally is a `count_if` query. | `app/dbx.py` (`sql`), `app/store.py` |
-| **AI/BI Genie** | A Genie space named "Capy" over both tables answers lookups for Ask Capy through the Genie Conversation API; its SQL and rows are shown in the UI. | `app/dbx.py` (`genie_ask`), `app/main.py` (`/api/genie`), `genie/README.md` |
+| **AI/BI Genie** | A Genie space named "Capy" over both tables answers lookups for Ask Capy through the Genie Conversation API; its SQL and rows are shown in the UI. | `app/dbx.py` (`genie_ask`), `app/main.py` (`/api/genie`), `genie/create_space.py`, `genie/README.md` |
 | **MLflow Tracing** | Every caption, replay, ask and grade call is traced to the `/Shared/datacapy` experiment, with prompts, outputs, latency and the endpoint used. | `app/llm.py` (`setup_tracing`, `traced`) |
 | **Databricks Apps** | Hosts the FastAPI server and the onsen UI, signed in as the app's service principal. | `app.yaml`, `app/main.py` |
 | **Lakeflow Jobs** (batch, optional) | A notebook job that captions photos dropped straight into the Volume, using the same code as the app. | `notebooks/caption_volume.py` |
@@ -65,10 +65,13 @@ DataCapy is built end to end on Databricks and is designed to fit Free Edition. 
   `replay` (picks memorable moments, writes a cue-first question and three escalating hints whose answer must be in
   that moment's record), `ask` (finds the answer but doesn't reveal it) and `grade` (correct / close / wrong, generous
   with synonyms and partial names; exact matches skip the model entirely).
+  Code checks every hint ladder: a hint that contains the answer gets it blanked out, and when hint 3 counts letters,
+  words or digits, the count is computed in code, because models miscount them.
 - **How:** one OpenAI-compatible client from the Databricks SDK
   (`WorkspaceClient().serving_endpoints.get_open_ai_client()`), so there are no model API keys in the app.
   `llm.candidates()` lists the workspace's serving endpoints, keeps the `databricks-*` chat models, and ranks them
-  for each job (for example Claude Sonnet or Gemini Flash for vision). If an endpoint refuses, for example because of a
+  for each job. On our Free Edition workspace it picked `databricks-llama-4-maverick` for vision (it reads the text on
+  slides, signs and lockers in the photos) and `databricks-gpt-oss-120b` for text. If an endpoint refuses, for example because of a
   Free Edition limit, the next one is tried and the one that worked moves to the front.
   `DATACAPY_VISION_MODEL` / `DATACAPY_TEXT_MODEL` pin a specific endpoint. `GET /api/health` shows what was picked.
 - **Why it matters:** good hints have to be grounded in what was actually in the photo (the badge, the slide, the
@@ -214,7 +217,9 @@ python -m app.main      # open http://localhost:8000
    `photos` Volume and the `moments` and `recalls` tables (the app also creates them on first start if they're missing).
 2. Check **Serving** for pay-per-token `databricks-*` chat models, including one that accepts images.
    `http://localhost:8000/api/health` lists the endpoints Capy picked.
-3. Optional: create the Genie space "Capy" with [`genie/README.md`](genie/README.md) and set `DATACAPY_GENIE_SPACE_ID`.
+3. Optional: create the Genie space "Capy" with `python -m genie.create_space` (it uses the Genie API to add both tables,
+   instructions, sample questions and example SQL), or by hand with [`genie/README.md`](genie/README.md). Then set
+   `DATACAPY_GENIE_SPACE_ID`.
 4. Optional: in a Git folder of this repo, run [`notebooks/caption_volume.py`](notebooks/caption_volume.py) as a
    Lakeflow Job to caption photos dropped into the Volume.
 
@@ -268,7 +273,7 @@ app/
   config.py      settings from environment variables or .env
 static/          the onsen UI: plain HTML, CSS and JavaScript with an inline SVG scene, no build step
 notebooks/       setup.sql and the caption_volume.py Lakeflow Job
-genie/           how to set up the "Capy" Genie space
+genie/           create_space.py makes the "Capy" Genie space via the Genie API; README.md explains it
 demo/            the illustrated sample day, seed.py (offline) and feed.py (live)
 app.yaml         Databricks Apps config
 ```

@@ -25,4 +25,4 @@ env:
   # Or, if you added the space as an app resource with key "genie-space", replace the value line with:
   #   valueFrom: genie-space
   - name: DATACAPY_GENIE_SPACE_ID
-    value: ""
+    value: "01f1f0fbdea41a87bc5a00d9ebc44424"   # our "Capy" space; use your own ID in another workspace
